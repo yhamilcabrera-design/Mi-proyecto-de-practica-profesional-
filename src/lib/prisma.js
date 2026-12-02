@@ -1,18 +1,12 @@
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaLibSql } from "@prisma/adapter-libsql"; // <-- Cambiado aquí
 import { PrismaClient } from "@prisma/client";
 
-const connectionString = process.env.DATABASE_URL;
+const adapter = new PrismaLibSql({ // <-- Cambiado aquí también
+  url: process.env.TURSO_DATABASE_URL,
+  authToken: process.env.TURSO_AUTH_TOKEN,
+});
 
-if (!connectionString) {
-  console.warn(
-    "Advertencia: DATABASE_URL no está definida en el archivo .env."
-  );
-}
-
-const adapter = new PrismaPg({ connectionString });
-
-// Instancia única de PrismaClient reutilizable en toda la aplicación
 const prisma = globalThis.__prisma ?? new PrismaClient({ adapter });
 
 if (process.env.NODE_ENV !== "production") {
@@ -21,3 +15,4 @@ if (process.env.NODE_ENV !== "production") {
 
 export { prisma };
 export default prisma;
+
