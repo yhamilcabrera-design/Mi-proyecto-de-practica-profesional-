@@ -1,8 +1,8 @@
 import "dotenv/config";
-import { PrismaLibSql } from "@prisma/adapter-libsql"; // <-- Cambiado aquí
+import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PrismaClient } from "@prisma/client";
 
-const adapter = new PrismaLibSql({ // <-- Cambiado aquí también
+const adapter = new PrismaLibSql({
   url: process.env.TURSO_DATABASE_URL,
   authToken: process.env.TURSO_AUTH_TOKEN,
 });
@@ -15,4 +15,3 @@ if (process.env.NODE_ENV !== "production") {
 
 export { prisma };
 export default prisma;
-

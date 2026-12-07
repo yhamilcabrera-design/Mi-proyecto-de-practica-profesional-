@@ -1,13 +1,11 @@
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
+  // La línea de previewFeatures ya no es necesaria en Prisma 7, puedes borrarla
 }
-
 
 datasource db {
   provider = "sqlite"
 }
-
 
 model Usuario {
   id    Int     @id @default(autoincrement())
