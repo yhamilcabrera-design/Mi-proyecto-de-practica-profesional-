@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6366f1" />
+  <title>IO Studio — Asistente Dinámico de Investigación Operativa</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-badge">IO</div>
+        <div>
+          <h1>IO Studio</h1>
+          <span>Asistente Dinámico • Multidispositivo</span>
+        </div>
+      </div>
+
+      <div class="student-card" id="studentCard">
+        <div class="student-top">
+          <div>
+            <div class="student-name" id="studentName">Usuario</div>
+            <div class="student-meta" id="studentLevel">Nivel 1 • 0 XP</div>
+            <div style="font-size:0.72rem; color:#6ee7b7; margin-top:2px;" id="studentVerifiedBadge"></div>
+          </div>
+          <button class="btn-icon" id="btnSwitchUser" title="Mi perfil">🪪</button>
+        </div>
+        <div id="studentXpWrap">
+          <div class="xp-bar-track">
+            <div class="xp-bar-fill" id="xpBarFill" style="width: 0%"></div>
+          </div>
+          <div class="xp-next" id="xpNextText">0 / 100 XP para siguiente nivel</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" id="navMenu">
+        <button class="nav-item" id="navDocente" data-view="docente" style="display:none;">
+          <span>📊</span> Avance de Estudiantes
+        </button>
+        <button class="nav-item active" id="navEstudianteDash" data-view="dashboard">
+          <span>🏠</span> Mi Avance
+        </button>
+        <button class="nav-item" data-view="modulos">
+          <span>📚</span> Módulos del PDF (9)
+        </button>
+        <button class="nav-item" data-view="simuladores">
+          <span>🧪</span> Laboratorios Visuales
+        </button>
+        <button class="nav-item" data-view="quiz">
+          <span>🎯</span> Quiz Adaptativo
+        </button>
+        <button class="nav-item" data-view="flashcards">
+          <span>⚡</span> Flashcards Activas
+        </button>
+        <button class="nav-item" data-view="tutor">
+          <span>🤖</span> Tutor de Estudio
+        </button>
+      </nav>
+
+      <div class="sidebar-footer" style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn btn-sm" id="btnInstallApp" style="width:100%;">📲 Instalar en Dispositivo</button>
+        <button class="btn btn-danger btn-sm" id="btnSidebarLogout" style="width:100%;">🚪 Salir</button>
+        <div class="db-pill" id="dbStatusPill">
+          <span class="dot"></span> <span id="dbStatusText">Conectando...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+        <div class="topbar-title" id="topbarTitle">Panel de Aprendizaje Dinámico</div>
+        <div class="topbar-actions">
+          <div class="quick-search">
+            <input type="text" id="quickSearchInput" placeholder="Buscar fórmula, tema o método..." />
+            <button id="quickSearchBtn">Buscar</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="view-container" id="viewContainer"></div>
+    </main>
+  </div>
+
+  <!-- Portal de Acceso: Estudiante o Docente -->
+  <div class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="brand-badge">IO</div>
+        <div>
+          <h2>Bienvenido a IO Studio</h2>
+          <p style="font-size:0.85rem; color:var(--text-muted);">
+            Selecciona cómo deseas ingresar a la plataforma de Investigación Operativa.
+          </p>
+        </div>
+      </div>
+
+      <!-- Selector de Rol -->
+      <div class="auth-tabs" style="margin-bottom:10px;">
+        <button class="auth-tab active" id="roleEstudiante">🎓 Soy Estudiante</button>
+        <button class="auth-tab" id="roleDocente">👨‍🏫 Soy Docente</button>
+      </div>
+
+      <!-- Modo Registro o Login -->
+      <div class="auth-tabs" style="margin-top:0;">
+        <button class="auth-tab active" id="tabRegister">📝 Registrarme</button>
+        <button class="auth-tab" id="tabLogin">🔐 Iniciar Sesión</button>
+      </div>
+
+      <div class="auth-error hidden" id="authError"></div>
+
+      <!-- Formulario de Registro (Estudiante / Docente) -->
+      <form id="registerStudentForm">
+        <div class="form-grid">
+          <div class="field">
+            <label>Nombre completo *</label>
+            <input type="text" id="regName" placeholder="Ej. María Fernanda López" required />
+          </div>
+          <div class="field">
+            <label>Correo electrónico * <span id="emailBadge" style="color:#6ee7b7;"></span></label>
+            <input type="email" id="regEmail" placeholder="nombre@universidad.edu" required />
+          </div>
+          <div class="field" id="wrapDocId">
+            <label>C.I. / Documento de Identidad *</label>
+            <input type="text" id="regDoc" placeholder="Ej. 8492013" required />
+          </div>
+          <div class="field">
+            <label>Universidad / Institución *</label>
+            <input type="text" id="regUni" placeholder="Ej. Facultad de Ingeniería" required />
+          </div>
+          <div class="field">
+            <label id="lblCarrera">Carrera *</label>
+            <input type="text" id="regCarrera" placeholder="Ej. Ingeniería de Sistemas" required />
+          </div>
+          <div class="field" id="wrapSemestre">
+            <label>Semestre / Nivel *</label>
+            <input type="text" id="regSemestre" placeholder="Ej. 6to Semestre" required />
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label>Contraseña *</label>
+          <input type="password" id="regPass" placeholder="Mínimo 4 caracteres" required />
+        </div>
+        <button type="submit" class="btn btn-primary" id="btnRegisterSubmit" style="width:100%; margin-top:14px;">
+          ✅ Verificar Datos y Entrar
+        </button>
+      </form>
+
+      <!-- Formulario de Login (Solo Correo y Contraseña) -->
+      <form id="loginStudentForm" style="display:none;">
+        <div class="stack-form">
+          <div class="field">
+            <label>Correo electrónico *</label>
+            <input type="email" id="loginEmail" placeholder="nombre@universidad.edu" required />
+          </div>
+          <div class="field">
+            <label>Contraseña *</label>
+            <input type="password" id="loginPass" placeholder="Tu contraseña" required />
+          </div>
+          <p id="docenteHint" style="display:none; font-size:0.78rem; color:#a5b4fc;">
+            Cuenta Docente predeterminada: <code>docente@io.edu</code> / <code>docente2026</code> (o registra tu propia cuenta docente).
+          </p>
+          <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">
+            🔐 Iniciar Sesión
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Perfil Activo -->
+  <div class="modal-backdrop hidden" id="userModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🪪 Credencial Verificada</h3>
+        <button class="btn-icon" id="closeUserModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="credential-box" id="credentialCard"></div>
+        <hr class="divider" />
+        <button class="btn btn-danger" id="btnLogoutStudent" style="width:100%;">
+          🚪 Salir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

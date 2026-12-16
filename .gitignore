@@ -6,5 +6,8 @@ node_modules/
 .env.*
 !.env.example
 
+# Local SQLite files
+*.db
+
 # Generated Prisma client (if custom output is used)
 /src/generated/prisma

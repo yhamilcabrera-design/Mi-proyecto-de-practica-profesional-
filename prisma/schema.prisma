@@ -1,6 +1,5 @@
 generator client {
   provider = "prisma-client-js"
-  // La línea de previewFeatures ya no es necesaria en Prisma 7, puedes borrarla
 }
 
 datasource db {
@@ -8,7 +7,138 @@ datasource db {
 }
 
 model Usuario {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
+  id                  Int                   @id @default(autoincrement())
+  email               String                @unique
+  name                String?
+  rol                 String                @default("estudiante")
+  codigoEstudiante    String?               @unique
+  documentoId         String?               @unique
+  universidad         String?
+  carrera             String?
+  semestre            String?
+  passwordHash        String?
+  verificado          Boolean               @default(false)
+  metodoVerificacion  String?
+  codigoCursoUsado    String?
+  fechaVerificacion   DateTime?
+  xp                  Int                   @default(0)
+  nivel               Int                   @default(1)
+  rachaDias           Int                   @default(1)
+  creadoEn            DateTime              @default(now())
+  progresosLeccion    ProgresoLeccion[]
+  intentosQuiz        IntentoQuiz[]
+  progresosFlashcard  ProgresoFlashcard[]
+  simulaciones        SimulacionGuardada[]
+}
+
+model CodigoCurso {
+  id          Int      @id @default(autoincrement())
+  codigo      String   @unique
+  nombreCurso String
+  activo      Boolean  @default(true)
+  creadoEn    DateTime @default(now())
+}
+
+model Modulo {
+  id              Int         @id @default(autoincrement())
+  slug            String      @unique
+  orden           Int
+  titulo          String
+  subtitulo       String
+  descripcion     String
+  icono           String
+  color           String
+  paginasPdf      String
+  estimadoMinutos Int         @default(25)
+  lecciones       Leccion[]
+  preguntas       Pregunta[]
+  flashcards      Flashcard[]
+}
+
+model Leccion {
+  id              Int               @id @default(autoincrement())
+  moduloId        Int
+  modulo          Modulo            @relation(fields: [moduloId], references: [id], onDelete: Cascade)
+  orden           Int
+  titulo          String
+  resumen         String
+  contenidoJson   String
+  simuladorTipo   String?
+  simuladorPreset String?
+  progresos       ProgresoLeccion[]
+}
+
+model Pregunta {
+  id                 Int           @id @default(autoincrement())
+  moduloId           Int
+  modulo             Modulo        @relation(fields: [moduloId], references: [id], onDelete: Cascade)
+  tipo               String        @default("multiple")
+  dificultad         String        @default("basico")
+  enunciado          String
+  opcionesJson       String
+  respuestaCorrecta  String
+  explicacion        String
+  formulaRelacionada String?
+  intentos           IntentoQuiz[]
+}
+
+model Flashcard {
+  id        Int                 @id @default(autoincrement())
+  moduloId  Int
+  modulo    Modulo              @relation(fields: [moduloId], references: [id], onDelete: Cascade)
+  frente    String
+  reverso   String
+  formula   String?
+  ejemplo   String?
+  progresos ProgresoFlashcard[]
+}
+
+model ProgresoLeccion {
+  id            Int      @id @default(autoincrement())
+  usuarioId     Int
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  leccionId     Int
+  leccion       Leccion  @relation(fields: [leccionId], references: [id], onDelete: Cascade)
+  completado    Boolean  @default(false)
+  notas         String   @default("")
+  actualizadoEn DateTime @default(now())
+
+  @@unique([usuarioId, leccionId])
+}
+
+model IntentoQuiz {
+  id               Int       @id @default(autoincrement())
+  usuarioId        Int
+  usuario          Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  preguntaId       Int?
+  pregunta         Pregunta? @relation(fields: [preguntaId], references: [id], onDelete: SetNull)
+  moduloId         Int
+  esCorrecta       Boolean
+  respuestaUsuario String
+  xpGanado         Int       @default(0)
+  creadoEn         DateTime  @default(now())
+}
+
+model ProgresoFlashcard {
+  id             Int       @id @default(autoincrement())
+  usuarioId      Int
+  usuario        Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  flashcardId    Int
+  flashcard      Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  nivelDominio   String    @default("nuevo")
+  vecesRepasada  Int       @default(0)
+  ultimaRevision DateTime  @default(now())
+
+  @@unique([usuarioId, flashcardId])
+}
+
+model SimulacionGuardada {
+  id            Int      @id @default(autoincrement())
+  usuarioId     Int
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tipo          String
+  titulo        String
+  datosJson     String
+  resultadoJson String
+  creadoEn      DateTime @default(now())
 }

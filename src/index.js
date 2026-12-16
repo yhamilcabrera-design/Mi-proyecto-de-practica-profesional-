@@ -1,22 +1,29 @@
 import "dotenv/config";
+import path from "path";
+import { fileURLToPath } from "url";
 import express from "express";
 import cors from "cors";
 import prisma from "./lib/prisma.js";
+import userRoutes from "./routes/userRoutes.js";
+import studyRoutes from "./routes/studyRoutes.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const publicDir = path.join(__dirname, "..", "public");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middlewares globales
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
+app.use(express.static(publicDir));
 
-// Endpoint de salud para verificar el servidor y la conexión a Neon
 app.get("/api/health", async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     res.json({
       status: "ok",
-      database: "connected",
+      database: "turso-connected",
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
@@ -24,11 +31,21 @@ app.get("/api/health", async (_req, res) => {
     res.status(500).json({
       status: "error",
       database: "disconnected",
-      message: "No se pudo conectar con la base de datos",
+      message: "No se pudo conectar con Turso",
     });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo en http://localhost:${PORT}`);
+app.use("/api", userRoutes);
+app.use("/api", studyRoutes);
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Ruta API no encontrada" });
+});
+
+app.get("/{*splat}", (_req, res) => {
+  res.sendFile(path.join(publicDir, "index.html"));
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`🚀 Asistente de Estudio IO corriendo en el puerto ${PORT}`);
 });
