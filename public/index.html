@@ -114,6 +114,10 @@
       </div>
 
       <div class="auth-error hidden" id="authError"></div>
+      <div id="authDbBanner" style="margin-bottom:12px; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg-card); font-size:0.8rem; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <span id="authDbStatus">⏳ Verificando conexión con Turso...</span>
+        <button type="button" class="btn btn-sm" id="btnRetryTurso" style="display:none;">🔄 Reconectar a Turso</button>
+      </div>
 
       <!-- Formulario de Registro (Estudiante / Docente) -->
       <form id="registerStudentForm">

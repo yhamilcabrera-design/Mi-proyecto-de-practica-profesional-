@@ -25,6 +25,7 @@ import {
 import { offlineRequest } from "./offlineApi.js";
 
 const state = {
+  apiBase: "",
   offlineMode: false,
   installPrompt: null,
   authRole: "estudiante",
@@ -63,12 +64,76 @@ function toast(msg) {
   setTimeout(() => el.remove(), 3200);
 }
 
+async function probeTursoHealth() {
+  const bases = [];
+  if (location.protocol.startsWith("http")) {
+    bases.push("");
+  }
+  if (
+    location.protocol === "file:" ||
+    location.hostname === "localhost" ||
+    location.hostname === "127.0.0.1"
+  ) {
+    if (location.origin !== "http://localhost:3000") bases.push("http://localhost:3000");
+    if (location.origin !== "http://127.0.0.1:3000") bases.push("http://127.0.0.1:3000");
+  }
+
+  for (const base of bases) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3500);
+    try {
+      const res = await fetch(`${base}/api/health`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      const ct = res.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) continue;
+      const data = await res.json();
+      if (res.ok && data.status === "ok" && data.database === "turso-connected") {
+        state.apiBase = base;
+        state.offlineMode = false;
+        return data;
+      }
+    } catch {
+      clearTimeout(timer);
+    }
+  }
+
+  state.apiBase = "";
+  state.offlineMode = true;
+  return offlineRequest("/api/health");
+}
+
+function updateDbStatusIndicators() {
+  const dbText = $("#dbStatusText");
+  const authStatus = $("#authDbStatus");
+  const authBanner = $("#authDbBanner");
+  const retryBtn = $("#btnRetryTurso");
+
+  if (state.offlineMode) {
+    if (dbText) dbText.textContent = "Modo Dispositivo (Offline)";
+    if (authStatus) {
+      authStatus.innerHTML =
+        "🟡 <strong>Sin conexión a Turso:</strong> si te registras ahora se guardará solo en este navegador. Inicia el servidor o usa el enlace web.";
+    }
+    if (authBanner) authBanner.style.borderColor = "rgba(245, 158, 11, 0.6)";
+    if (retryBtn) retryBtn.style.display = "inline-flex";
+  } else {
+    if (dbText) dbText.textContent = "Turso conectado";
+    if (authStatus) {
+      authStatus.innerHTML =
+        "🟢 <strong>Turso conectado:</strong> los registros se guardan directamente en tu base de datos.";
+    }
+    if (authBanner) authBanner.style.borderColor = "rgba(16, 185, 129, 0.5)";
+    if (retryBtn) retryBtn.style.display = "none";
+  }
+}
+
 async function api(url, options = {}) {
   if (state.offlineMode) {
     return offlineRequest(url, options);
   }
+  const targetUrl = `${state.apiBase}${url}`;
   try {
-    const res = await fetch(url, {
+    const res = await fetch(targetUrl, {
       headers: { "Content-Type": "application/json" },
       ...options,
     });
@@ -80,8 +145,15 @@ async function api(url, options = {}) {
     if (!res.ok) throw new Error(data.error || "Error en servidor");
     return data;
   } catch (err) {
-    if (url === "/api/health" || err.name === "TypeError" || err.message.includes("Sin backend API")) {
+    const isAuthMutation =
+      url.startsWith("/api/estudiantes/registrar") ||
+      url.startsWith("/api/estudiantes/login");
+    if (
+      !isAuthMutation &&
+      (url === "/api/health" || err.name === "TypeError" || err.message.includes("Sin backend API"))
+    ) {
       state.offlineMode = true;
+      updateDbStatusIndicators();
       return offlineRequest(url, options);
     }
     throw err;
@@ -2592,11 +2664,15 @@ async function init() {
       }
     });
 
-    const health = await api("/api/health");
-    const dbText = $("#dbStatusText");
-    if (dbText) {
-      dbText.textContent = state.offlineMode ? "Modo Dispositivo (Offline)" : "Turso conectado";
-    }
+    const health = await probeTursoHealth();
+    updateDbStatusIndicators();
+    $("#btnRetryTurso")?.addEventListener("click", async () => {
+      $("#authDbStatus").textContent = "⏳ Reconectando con Turso...";
+      await probeTursoHealth();
+      updateDbStatusIndicators();
+      if (!state.offlineMode) toast("✅ Conectado a Turso correctamente");
+      else toast("⚠️ Servidor no detectado. Ejecuta npm start o usa tu enlace web.");
+    });
     if (health.status !== "ok") throw new Error("DB");
 
     const savedId = Number(localStorage.getItem("io_usuario_id"));
