@@ -46,6 +46,10 @@ app.get("/{*splat}", (_req, res) => {
   res.sendFile(path.join(publicDir, "index.html"));
 });
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`🚀 Asistente de Estudio IO corriendo en el puerto ${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`🚀 Asistente de Estudio IO corriendo en el puerto ${PORT}`);
+  });
+}
+
+export default app;

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "functions": {
+    "api/**/*.js": {
+      "includeFiles": "node_modules/.prisma/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/((?!api/|styles\\.css|sw\\.js|manifest\\.webmanifest|icon\\.svg|js/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
