@@ -147,6 +147,7 @@ function setActiveNav(view) {
   };
   $("#topbarTitle").textContent = titles[view] || "IO Studio";
   $("#sidebar").classList.remove("open");
+  $("#sidebarBackdrop")?.classList.remove("open");
 }
 
 async function navigate(view, opts = {}) {
@@ -388,9 +389,9 @@ function getInlineLessonDiagramHtml(modSlug, lec) {
     const iData = PRESETS.inventario[pKey];
     const res = solveInventory(iData);
     return `
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-        <div>${renderSawtoothSvg(res, iData.modo)}</div>
-        <div>${iData.modo === "prob" ? renderNormalCurveSvg(res) : renderEoqCostCurvesSvg(iData, res)}</div>
+      <div class="inv-charts-grid">
+        <div class="svg-canvas">${renderSawtoothSvg(res, iData.modo)}</div>
+        <div class="svg-canvas">${iData.modo === "prob" ? renderNormalCurveSvg(res) : renderEoqCostCurvesSvg(iData, res)}</div>
       </div>`;
   }
   if (lec.simuladorTipo === "decisiones") {
@@ -1599,7 +1600,7 @@ function mountInventarioSim(panel) {
     const computeAndRender = () => {
       const res = solveInventory(data);
       $("#invOutput").innerHTML = `
-        <div class="stats-grid" style="grid-template-columns:repeat(3,1fr); margin-bottom:12px;">
+        <div class="inv-metrics-grid">
           <div class="stat-card" style="padding:12px;">
             <div class="stat-label">Lote Óptimo Q*</div>
             <div class="stat-value" style="font-size:1.3rem; color:#6ee7b7;">${res.Q}</div>
@@ -1634,7 +1635,7 @@ function mountInventarioSim(panel) {
             </tbody>
           </table>`
             : `
-          <div style="margin-top:10px; font-size:0.86rem; color:#cbd5e1; display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <div class="inv-charts-grid" style="margin-top:10px; font-size:0.86rem; color:#cbd5e1; gap:6px;">
             <div>Pedidos al año (N): <strong>${res.N}</strong></div>
             <div>Ciclo entre pedidos (T): <strong>${res.T} días</strong></div>
             <div>Demanda diaria (d): <strong>${res.d} u/día</strong></div>
@@ -2376,7 +2377,7 @@ async function renderDocenteDashboard() {
     <div class="sim-panel">
       <div class="sim-toolbar">
         <h3>Listado General de Estudiantes</h3>
-        <input type="text" id="docenteSearch" class="table-input" style="width:280px;" placeholder="Filtrar por nombre, correo o carrera..." />
+        <input type="text" id="docenteSearch" class="table-input" style="width:100%; max-width:300px;" placeholder="Filtrar por nombre, correo o carrera..." />
       </div>
       <div id="docenteTableWrap"></div>
       <div id="docenteEstDetalle"></div>
@@ -2540,10 +2541,25 @@ function openUserModal() {
 }
 
 async function init() {
+  const backdrop = document.createElement("div");
+  backdrop.id = "sidebarBackdrop";
+  backdrop.className = "sidebar-backdrop";
+  document.body.appendChild(backdrop);
+
+  const toggleSidebar = (force) => {
+    const open = typeof force === "boolean" ? force : !$("#sidebar").classList.contains("open");
+    $("#sidebar").classList.toggle("open", open);
+    backdrop.classList.toggle("open", open);
+  };
+
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => navigate(btn.dataset.view));
   });
-  $("#mobileMenuBtn").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
+  $("#mobileMenuBtn").addEventListener("click", () => toggleSidebar());
+  backdrop.addEventListener("click", () => toggleSidebar(false));
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") toggleSidebar(false);
+  });
   $("#btnSwitchUser").addEventListener("click", openUserModal);
   $("#closeUserModal").addEventListener("click", () => $("#userModal").classList.add("hidden"));
   $("#btnLogoutStudent").addEventListener("click", logoutUser);

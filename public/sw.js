@@ -1,4 +1,4 @@
-const CACHE_NAME = "io-studio-v3";
+const CACHE_NAME = "io-studio-v4";
 const ASSETS = [
   "/",
   "/index.html",
